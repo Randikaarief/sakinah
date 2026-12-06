@@ -15,6 +15,10 @@ import { INDONESIA_CITIES } from '../data/cities';
 import { playReminderChime } from '../lib/audioService';
 import { getHijriDate } from '../lib/hijri';
 import {
+  requestPrayerNotificationPermission,
+  sendTestNativeNotification,
+} from '../lib/nativeNotifications';
+import {
   CALCULATION_METHOD_INFO,
   PRAYER_LABELS,
   computePrayerSchedule,
@@ -127,12 +131,10 @@ export function PrayerQiblaView({
 
   async function handleToggleNotifications() {
     if (!prayerSettings.notificationsEnabled) {
-      if ('Notification' in window) {
-        const perm = await Notification.requestPermission();
-        if (perm !== 'granted') {
-          setGpsStatus('Izin notifikasi browser belum diberikan.');
-          return;
-        }
+      const granted = await requestPrayerNotificationPermission();
+      if (!granted) {
+        setGpsStatus('Izin notifikasi belum diberikan.');
+        return;
       }
       onUpdatePrayerSettings({ notificationsEnabled: true });
     } else {
@@ -140,17 +142,15 @@ export function PrayerQiblaView({
     }
   }
 
-  function handleTestNotification() {
+  async function handleTestNotification() {
     playReminderChime(prayerSettings.adzanSound);
-    if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification('Pengingat Waktu Sholat — Sakinah', {
-        body: `Waktu ${PRAYER_LABELS[schedule.nextPrayer]} berikutnya pukul ${formatPrayerTime(
-          schedule.nextPrayerTime,
-          schedule.timezone
-        )} ${schedule.tzLabel} (${schedule.locationName}).`,
-        icon: '/favicon.svg',
-      });
-    }
+    await sendTestNativeNotification(
+      'Pengingat Waktu Sholat — Sakinah',
+      `Waktu ${PRAYER_LABELS[schedule.nextPrayer]} berikutnya pukul ${formatPrayerTime(
+        schedule.nextPrayerTime,
+        schedule.timezone
+      )} ${schedule.tzLabel} (${schedule.locationName}).`
+    );
   }
 
   // Monthly 30-day schedule
@@ -385,12 +385,10 @@ export function PrayerQiblaView({
                         }
                         onClick={async () => {
                           if (!prayerSettings.notificationsEnabled) {
-                            if ('Notification' in window) {
-                              const perm = await Notification.requestPermission();
-                              if (perm !== 'granted') {
-                                setGpsStatus('Izin notifikasi browser belum diberikan.');
-                                return;
-                              }
+                            const granted = await requestPrayerNotificationPermission();
+                            if (!granted) {
+                              setGpsStatus('Izin notifikasi belum diberikan.');
+                              return;
                             }
                             onUpdatePrayerSettings({
                               notificationsEnabled: true,

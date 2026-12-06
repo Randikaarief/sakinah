@@ -88,6 +88,24 @@ def main() -> None:
     draw_icon(180, rounded=False).save(OUT_DIR / "apple-touch-icon.png")
     print("Generated PNG PWA icons in", OUT_DIR)
 
+    # Also update Android launcher icons if android/ res folder exists
+    res_dir = Path(__file__).resolve().parent.parent / "android" / "app" / "src" / "main" / "res"
+    if res_dir.exists():
+        densities = {
+            "mipmap-mdpi": (48, 108),
+            "mipmap-hdpi": (72, 162),
+            "mipmap-xhdpi": (96, 216),
+            "mipmap-xxhdpi": (144, 324),
+            "mipmap-xxxhdpi": (192, 432),
+        }
+        for folder, (legacy_sz, fg_sz) in densities.items():
+            d = res_dir / folder
+            d.mkdir(parents=True, exist_ok=True)
+            draw_icon(legacy_sz, rounded=True).save(d / "ic_launcher.png")
+            draw_icon(legacy_sz, rounded=True).save(d / "ic_launcher_round.png")
+            draw_icon(fg_sz, rounded=False).save(d / "ic_launcher_foreground.png")
+        print("Updated Android launcher mipmap icons in", res_dir)
+
 
 if __name__ == "__main__":
     main()

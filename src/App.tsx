@@ -28,6 +28,7 @@ import { QuranView } from './components/QuranView';
 import { SettingsDialog } from './components/SettingsDialog';
 import { playReminderChime } from './lib/audioService';
 import { getTranslations } from './lib/i18n';
+import { syncNativePrayerNotifications } from './lib/nativeNotifications';
 import {
   PRAYER_LABELS,
   computePrayerSchedule,
@@ -243,6 +244,11 @@ export function App() {
     mq.addEventListener('change', applyTheme);
     return () => mq.removeEventListener('change', applyTheme);
   }, [settings.theme]);
+
+  // Sync native Android scheduled notifications when prayer settings change
+  useEffect(() => {
+    syncNativePrayerNotifications(prayerSettings);
+  }, [prayerSettings]);
 
   // Prayer time notification checker (every 15s while app/SW is alive)
   useEffect(() => {
