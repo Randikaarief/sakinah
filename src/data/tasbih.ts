@@ -1,0 +1,60 @@
+import type { TasbihPreset } from '../types/ibadah';
+
+export const TASBIH_PRESETS: TasbihPreset[] = [
+  {
+    id: 'subhanallah',
+    title: 'Tasbih',
+    arabic: 'سُبْحَانَ اللَّهِ',
+    latin: 'Subhānallāh',
+    translation: 'Maha Suci Allah',
+    defaultTarget: 33,
+  },
+  {
+    id: 'alhamdulillah',
+    title: 'Tahmid',
+    arabic: 'الْحَمْدُ لِلَّهِ',
+    latin: 'Alhamdulillāh',
+    translation: 'Segala puji bagi Allah',
+    defaultTarget: 33,
+  },
+  {
+    id: 'allahuakbar',
+    title: 'Takbir',
+    arabic: 'اللَّهُ أَكْبَرُ',
+    latin: 'Allāhu Akbar',
+    translation: 'Allah Maha Besar',
+    defaultTarget: 33,
+  },
+  {
+    id: 'istighfar',
+    title: 'Istighfar',
+    arabic: 'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ',
+    latin: 'Astaghfirullāhal-‘azhīm',
+    translation: 'Aku memohon ampun kepada Allah Yang Maha Agung',
+    defaultTarget: 100,
+  },
+  {
+    id: 'tahlil',
+    title: 'Tahlil',
+    arabic: 'لَا إِلَهَ إِلَّا اللَّهُ',
+    latin: 'Lā ilāha illallāh',
+    translation: 'Tiada Tuhan selain Allah',
+    defaultTarget: 100,
+  },
+  {
+    id: 'sholawat',
+    title: 'Sholawat Nabi',
+    arabic: 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ',
+    latin: 'Allāhumma shalli ‘alā Muhammad',
+    translation: 'Ya Allah, limpahkanlah rahmat kepada Nabi Muhammad',
+    defaultTarget: 100,
+  },
+  {
+    id: 'hauqalah',
+    title: 'Hauqalah',
+    arabic: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+    latin: 'Lā haula wa lā quwwata illā billāh',
+    translation: 'Tiada daya dan upaya melainkan dengan pertolongan Allah',
+    defaultTarget: 33,
+  },
+];
