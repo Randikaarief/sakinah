@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import {
   PRAYER_LABELS,
@@ -7,7 +7,27 @@ import {
 } from './prayerEngine';
 import type { PrayerKey, PrayerSettings } from '../types/ibadah';
 
-const CHANNEL_ID = 'sakinah-sholat';
+interface NativeAlarmItem {
+  id: number;
+  atMs: number;
+  title: string;
+  body: string;
+  soundMode: 'adzan' | 'chime' | 'silent';
+}
+
+interface SakinahAdzanPlugin {
+  schedulePrayers(options: { alarms: NativeAlarmItem[] }): Promise<{ scheduled: number }>;
+  cancelAll(): Promise<void>;
+  playTestAdzan(options: {
+    title: string;
+    body: string;
+    soundMode: 'adzan' | 'chime' | 'silent';
+  }): Promise<void>;
+  stopAdzan(): Promise<void>;
+}
+
+const SakinahAdzan = registerPlugin<SakinahAdzanPlugin>('SakinahAdzan');
+
 const PRAYER_KEYS: Exclude<PrayerKey, 'sunrise'>[] = [
   'fajr',
   'dhuhr',
@@ -38,31 +58,14 @@ export async function requestPrayerNotificationPermission(): Promise<boolean> {
 
 export async function sendTestNativeNotification(
   title: string,
-  body: string
+  body: string,
+  soundMode: 'adzan' | 'chime' | 'silent' = 'adzan'
 ): Promise<boolean> {
   if (Capacitor.isNativePlatform()) {
     try {
       const granted = await requestPrayerNotificationPermission();
       if (!granted) return false;
-      await LocalNotifications.createChannel({
-        id: CHANNEL_ID,
-        name: 'Pengingat Waktu Sholat',
-        description: 'Notifikasi adzan & waktu sholat harian Sakinah',
-        importance: 4,
-        visibility: 1,
-      }).catch(() => {});
-
-      await LocalNotifications.schedule({
-        notifications: [
-          {
-            id: 9999,
-            title,
-            body,
-            channelId: CHANNEL_ID,
-            schedule: { at: new Date(Date.now() + 1000) },
-          },
-        ],
-      });
+      await SakinahAdzan.playTestAdzan({ title, body, soundMode });
       return true;
     } catch {
       return false;
@@ -75,46 +78,38 @@ export async function sendTestNativeNotification(
   return false;
 }
 
+export async function stopNativeAdzan(): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await SakinahAdzan.stopAdzan();
+    } catch {
+      // ignore
+    }
+  }
+}
+
 /**
- * Schedules native Android LocalNotifications for the next 3 days (up to 15 prayers)
- * so prayer reminders still fire even when the app is completely closed.
+ * Schedules native Android AlarmManager alarms for the next 5 days (up to 25 prayers)
+ * so full Adzan audio & notification still trigger even when the app is completely closed.
  */
 export async function syncNativePrayerNotifications(
   settings: PrayerSettings
 ): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    const pending = await LocalNotifications.getPending();
-    if (pending.notifications.length > 0) {
-      await LocalNotifications.cancel({
-        notifications: pending.notifications.map((n) => ({ id: n.id })),
-      });
+    if (!settings.notificationsEnabled) {
+      await SakinahAdzan.cancelAll();
+      return;
     }
-
-    if (!settings.notificationsEnabled) return;
 
     const perms = await LocalNotifications.checkPermissions();
     if (perms.display !== 'granted') return;
 
-    await LocalNotifications.createChannel({
-      id: CHANNEL_ID,
-      name: 'Pengingat Waktu Sholat',
-      description: 'Notifikasi adzan & waktu sholat harian Sakinah',
-      importance: 4,
-      visibility: 1,
-    }).catch(() => {});
-
     const now = Date.now();
-    const notifications: Array<{
-      id: number;
-      title: string;
-      body: string;
-      channelId: string;
-      schedule: { at: Date; allowWhileIdle: boolean };
-    }> = [];
+    const alarms: NativeAlarmItem[] = [];
 
-    let notifId = 1001;
-    for (let dayOffset = 0; dayOffset < 3; dayOffset++) {
+    let alarmId = 2001;
+    for (let dayOffset = 0; dayOffset < 5; dayOffset++) {
       const targetDate = new Date();
       targetDate.setDate(targetDate.getDate() + dayOffset);
       const sched = computePrayerSchedule(settings, targetDate);
@@ -125,23 +120,18 @@ export async function syncNativePrayerNotifications(
         if (at.getTime() <= now + 5000) continue;
 
         const hm = formatPrayerTime(at, sched.timezone);
-        notifications.push({
-          id: notifId++,
+        alarms.push({
+          id: alarmId++,
+          atMs: at.getTime(),
           title: `Waktu ${PRAYER_LABELS[key]} Telah Tiba`,
           body: `Pukul ${hm} ${sched.tzLabel} — ${sched.locationName}`,
-          channelId: CHANNEL_ID,
-          schedule: {
-            at,
-            allowWhileIdle: true,
-          },
+          soundMode: settings.adzanSound,
         });
       }
     }
 
-    if (notifications.length > 0) {
-      await LocalNotifications.schedule({ notifications });
-    }
+    await SakinahAdzan.schedulePrayers({ alarms });
   } catch {
-    // Ignore native scheduling error if permission/channel unavailable
+    // Ignore native scheduling error if permission/alarm unavailable
   }
 }

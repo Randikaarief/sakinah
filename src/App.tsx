@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import {
   BookMarked,
   BookOpen,
@@ -250,9 +251,9 @@ export function App() {
     syncNativePrayerNotifications(prayerSettings);
   }, [prayerSettings]);
 
-  // Prayer time notification checker (every 15s while app/SW is alive)
+  // Prayer time notification checker (Web/PWA only; Android native uses AlarmManager + AdzanPlayerService)
   useEffect(() => {
-    if (!prayerSettings.notificationsEnabled) return;
+    if (!prayerSettings.notificationsEnabled || Capacitor.isNativePlatform()) return;
     const keys: Exclude<PrayerKey, 'sunrise'>[] = [
       'fajr',
       'dhuhr',

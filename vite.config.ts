@@ -9,7 +9,14 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/*.svg', 'icons/*.png', 'data/**/*.json', 'fonts/*'],
+      includeAssets: [
+        'favicon.svg',
+        'icons/*.svg',
+        'icons/*.png',
+        'audio/*.mp3',
+        'data/**/*.json',
+        'fonts/*',
+      ],
       manifest: {
         name: 'Sakinah — Platform Ibadah Digital',
         short_name: 'Sakinah',
@@ -49,7 +56,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,mp3}'],
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
         runtimeCaching: [
           {

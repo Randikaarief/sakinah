@@ -66,7 +66,7 @@ export const DEFAULT_PRAYER_SETTINGS: PrayerSettings = {
     maghrib: true,
     isha: true,
   },
-  adzanSound: 'chime',
+  adzanSound: 'adzan',
 };
 
 let dbPromise: Promise<IDBPDatabase<SakinahDB>> | null = null;

@@ -2,20 +2,31 @@ import { getAyahAudioUrl } from '../data/qaris';
 import type { QariInfo } from '../types/ibadah';
 import { getAudioBlob, saveAudioBlob } from './storage';
 
-/**
- * Plays a gentle, harmonic offline chime via Web Audio API for prayer reminders
- * or Tasbih/timer alerts without requiring external audio downloads.
- */
-export function playReminderChime(mode: 'chime' | 'adzan' | 'silent' = 'chime'): void {
-  if (mode === 'silent') return;
+let activeAdzanAudio: HTMLAudioElement | null = null;
+
+export function stopAdzanAudio(): void {
+  if (activeAdzanAudio) {
+    try {
+      activeAdzanAudio.pause();
+      activeAdzanAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeAdzanAudio = null;
+  }
+}
+
+function playSynthChime(isAdzanFallback: boolean): void {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const notes =
-      mode === 'adzan'
-        ? [293.66, 329.63, 392.0, 440.0, 392.0, 329.63] // Hijaz-inspired gentle motif
-        : [523.25, 659.25, 783.99];
+    const notes = isAdzanFallback
+      ? [293.66, 329.63, 392.0, 440.0, 392.0, 329.63]
+      : [523.25, 659.25, 783.99];
 
     let offset = ctx.currentTime + 0.02;
     for (let i = 0; i < notes.length; i++) {
@@ -24,7 +35,7 @@ export function playReminderChime(mode: 'chime' | 'adzan' | 'silent' = 'chime'):
       osc.type = 'sine';
       osc.frequency.setValueAtTime(notes[i], offset);
 
-      const dur = mode === 'adzan' ? 0.55 : 0.35;
+      const dur = isAdzanFallback ? 0.55 : 0.35;
       gain.gain.setValueAtTime(0.001, offset);
       gain.gain.exponentialRampToValueAtTime(0.16, offset + 0.05);
       gain.gain.exponentialRampToValueAtTime(0.001, offset + dur);
@@ -38,6 +49,31 @@ export function playReminderChime(mode: 'chime' | 'adzan' | 'silent' = 'chime'):
   } catch {
     // Ignore audio context restrictions if user hasn't interacted yet
   }
+}
+
+/**
+ * Plays real Adzan MP3 (/audio/adzan.mp3) in 'adzan' mode or gentle Web Audio chime in 'chime' mode.
+ */
+export function playReminderChime(mode: 'chime' | 'adzan' | 'silent' = 'chime'): void {
+  if (mode === 'silent') return;
+  if (mode === 'adzan') {
+    stopAdzanAudio();
+    try {
+      const audio = new Audio('/audio/adzan.mp3');
+      activeAdzanAudio = audio;
+      audio.onended = () => {
+        if (activeAdzanAudio === audio) activeAdzanAudio = null;
+      };
+      audio.play().catch(() => {
+        playSynthChime(true);
+      });
+      return;
+    } catch {
+      playSynthChime(true);
+      return;
+    }
+  }
+  playSynthChime(false);
 }
 
 export async function resolveAyahAudioSrc(

@@ -12,11 +12,13 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { INDONESIA_CITIES } from '../data/cities';
-import { playReminderChime } from '../lib/audioService';
+import { playReminderChime, stopAdzanAudio } from '../lib/audioService';
 import { getHijriDate } from '../lib/hijri';
 import {
+  isNativeAndroid,
   requestPrayerNotificationPermission,
   sendTestNativeNotification,
+  stopNativeAdzan,
 } from '../lib/nativeNotifications';
 import {
   CALCULATION_METHOD_INFO,
@@ -143,14 +145,22 @@ export function PrayerQiblaView({
   }
 
   async function handleTestNotification() {
-    playReminderChime(prayerSettings.adzanSound);
+    if (!isNativeAndroid()) {
+      playReminderChime(prayerSettings.adzanSound);
+    }
     await sendTestNativeNotification(
       'Pengingat Waktu Sholat — Sakinah',
       `Waktu ${PRAYER_LABELS[schedule.nextPrayer]} berikutnya pukul ${formatPrayerTime(
         schedule.nextPrayerTime,
         schedule.timezone
-      )} ${schedule.tzLabel} (${schedule.locationName}).`
+      )} ${schedule.tzLabel} (${schedule.locationName}).`,
+      prayerSettings.adzanSound
     );
+  }
+
+  async function handleStopAdzan() {
+    stopAdzanAudio();
+    await stopNativeAdzan();
   }
 
   // Monthly 30-day schedule
@@ -718,7 +728,7 @@ export function PrayerQiblaView({
                 {(
                   [
                     ['chime', 'Nada Lembut'],
-                    ['adzan', 'Motif Adzan'],
+                    ['adzan', 'Suara Adzan'],
                     ['silent', 'Hening'],
                   ] as const
                 ).map(([val, lbl]) => (
@@ -772,13 +782,22 @@ export function PrayerQiblaView({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleTestNotification}
-              className="w-full py-2.5 rounded-xl bg-[var(--brand-primary)] text-[var(--on-brand-primary)] text-xs font-semibold hover:bg-[var(--brand-primary-hover)] transition"
-            >
-              Uji Notifikasi & Suara Pengingat Sekarang
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleTestNotification}
+                className="flex-1 min-w-[200px] py-2.5 px-4 rounded-xl bg-[var(--brand-primary)] text-[var(--on-brand-primary)] text-xs font-semibold hover:bg-[var(--brand-primary-hover)] transition"
+              >
+                Uji Notifikasi & Suara Pengingat Sekarang
+              </button>
+              <button
+                type="button"
+                onClick={handleStopAdzan}
+                className="py-2.5 px-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-soft)] text-xs font-semibold hover:bg-[var(--border-subtle)]/50 transition"
+              >
+                Hentikan Adzan
+              </button>
+            </div>
 
             <div className="rounded-2xl bg-[var(--bg-surface-soft)] p-3.5 border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] space-y-1">
               <p className="font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5">
